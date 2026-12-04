@@ -39,9 +39,18 @@ services:
       - backend-api
       - backend-realtime
 
-  # Servidor de tiempo real (chat y presencia con Socket.io). Escucha en el puerto 3001.
+  # Servidor de tiempo real (chat, presencia y señalización de la videollamada). Escucha en el puerto 3001.
   backend-realtime:
     build: ../backend-realtime
+    # Todas sus variables salen de ../backend-realtime/.env (ver su .env.example), incluidas las de la
+    # videollamada (TS-03):
+    #   ICE_STUN_URLS            STUN separados por coma (vacío = stun:stun.l.google.com:19302)
+    #   ICE_TURN_URLS            TURN separados por coma (opcional)
+    #   ICE_TURN_USERNAME        usuario del TURN (opcional)
+    #   ICE_TURN_CREDENTIAL      clave del TURN (opcional; nunca en el repositorio)
+    #   MAX_PARTICIPANTES_VIDEO  máximo de personas en la videollamada (vacío = 6)
+    # No se repiten abajo en "environment": allí pisarían el valor del .env (quedarían vacías o se
+    # leerían del .env de backend-api en vez del de backend-realtime).
     env_file: ../backend-realtime/.env
     environment:
       PORT: 3001
