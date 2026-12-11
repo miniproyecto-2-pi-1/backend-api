@@ -16,7 +16,16 @@ La conexión envía el ID token de Firebase en \`auth.token\`. Cada evento respo
 | \`webrtc:salir\` | \`{ roomId }\` | \`webrtc:par-salio\` |
 | \`medios:estado\` (US-13) | \`{ roomId, camara, microfono }\` | \`medios:estado\` |
 | \`pantalla:estado\` (US-14) | \`{ roomId, compartiendo }\` (una persona a la vez) | \`pantalla:estado\` |
+| \`mano:estado\` | \`{ roomId, levantada }\` | \`manos\` |
+| \`reaccion\` | \`{ roomId, emoji }\` | \`reaccion\` |
+| \`anfitrion:silenciar\` | \`{ roomId, uid }\` (solo anfitrión) | \`anfitrion:silenciado\` (solo a esa persona) |
+| \`anfitrion:detener-pantalla\` | \`{ roomId, uid }\` (solo anfitrión) | \`pantalla:estado\` |
+| \`anfitrion:bajar-mano\` | \`{ roomId, uid }\` (solo anfitrión) | \`manos\` |
+| \`anfitrion:expulsar\` / \`anfitrion:readmitir\` | \`{ roomId, uid }\` (solo anfitrión) | \`expulsado\` (solo a esa persona) |
+| \`anfitrion:sala-espera\` | \`{ roomId, activa }\` (solo anfitrión) | \`moderacion:estado\` (solo al anfitrión) |
+| \`anfitrion:admitir\` | \`{ roomId, uid, aceptar }\` (solo anfitrión) | \`espera:resuelta\` (solo a esa persona) |
 
+\`unirse\` responde \`codigo: "EN_ESPERA"\` o \`"EXPULSADO"\` cuando la persona no puede entrar.
 El audio, el video y la pantalla van directo entre navegadores (WebRTC); no pasan por el servidor.
 Detalle y errores: \`docs/senalizacion-webrtc.md\` del repositorio backend-realtime.
 `;
@@ -424,7 +433,7 @@ export const openApiSpec = {
           }),
           "400": errorResponse("Fecha o límite inválido (VALIDATION)"),
           "401": errorResponse("Token inválido o ausente"),
-          "403": errorResponse("Perfil sin completar (PROFILE_INCOMPLETE)"),
+          "403": errorResponse("Perfil sin completar (PROFILE_INCOMPLETE), expulsado de la sala (ROOM_EXPELLED) o en la sala de espera (ROOM_WAITING)"),
           "404": errorResponse("Sala no encontrada (ROOM_NOT_FOUND)"),
         },
       },
