@@ -8,6 +8,7 @@
 //   nombre     → nombre que escribió quien la creó
 //   ownerUid   → uid de quien la creó (el administrador de la sala)
 //   creadaEn   → fecha de creación
+//   salaEspera, admitidos, expulsados → los escribe solo backend-realtime (moderación); aquí se leen
 
 import { randomInt } from "node:crypto";
 import { Router } from "express";
@@ -74,6 +75,19 @@ function normalizarIdDeSala(idCrudo: string): string {
 function validarAnfitrion(datos: Record<string, unknown>, uid: string): void {
   if (datos.ownerUid !== uid) {
     throw new AppError(403, MENSAJE_SOLO_ANFITRION, "FORBIDDEN");
+  }
+}
+
+// El chat es solo para quienes pueden estar en la sala: ni expulsados ni quien sigue en la sala de espera.
+// Es la misma regla con la que backend-realtime deja entrar (src/moderacion.ts).
+function validarAccesoAlChat(datos: Record<string, unknown>, uid: string): void {
+  if (datos.ownerUid === uid) return;
+  const incluye = (lista: unknown) => Array.isArray(lista) && lista.includes(uid);
+  if (incluye(datos.expulsados)) {
+    throw new AppError(403, "El anfitrión te sacó de esta sala.", "ROOM_EXPELLED");
+  }
+  if (datos.salaEspera === true && !incluye(datos.admitidos)) {
+    throw new AppError(403, "Espera a que el anfitrión te acepte.", "ROOM_WAITING");
   }
 }
 
@@ -234,6 +248,7 @@ roomsRouter.get("/:id/messages", async (req, res) => {
   if (!sala.exists) {
     throw new AppError(404, MENSAJE_SALA_NO_ENCONTRADA, "ROOM_NOT_FOUND");
   }
+  validarAccesoAlChat(sala.data() ?? {}, req.uid as string);
 
   const limite = validarLimiteMensajes(req.query.limite);
   const antes = validarAntes(req.query.antes);
