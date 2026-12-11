@@ -1,6 +1,26 @@
 // Especificación OpenAPI 3 publicada en /api-docs (Swagger UI).
 // Cada endpoint nuevo debe documentarse en el mismo PR que lo implementa.
 
+// El tiempo real (backend-realtime) usa Socket.io, que OpenAPI no describe como rutas: se documenta aquí.
+const tiempoReal = `
+
+## Tiempo real (Socket.io, servicio backend-realtime)
+La conexión envía el ID token de Firebase en \`auth.token\`. Cada evento responde \`{ ok, error? }\`.
+
+| Evento | Del navegador al servidor | Del servidor a la sala |
+|---|---|---|
+| \`unirse\` / \`salir\` | \`{ roomId }\` | \`presencia\` |
+| \`mensaje\` | \`{ roomId, texto }\` | \`mensaje\` |
+| \`webrtc:entrar\` | \`{ roomId, camara, microfono }\` → \`{ iceServers, pares }\` | \`webrtc:par-entro\` |
+| \`webrtc:senal\` | \`{ roomId, para, senal }\` | \`webrtc:senal\` (solo al destinatario) |
+| \`webrtc:salir\` | \`{ roomId }\` | \`webrtc:par-salio\` |
+| \`medios:estado\` (US-13) | \`{ roomId, camara, microfono }\` | \`medios:estado\` |
+| \`pantalla:estado\` (US-14) | \`{ roomId, compartiendo }\` (una persona a la vez) | \`pantalla:estado\` |
+
+El audio, el video y la pantalla van directo entre navegadores (WebRTC); no pasan por el servidor.
+Detalle y errores: \`docs/senalizacion-webrtc.md\` del repositorio backend-realtime.
+`;
+
 const errorSchema = {
   type: "object",
   required: ["error"],
@@ -110,7 +130,7 @@ export const openApiSpec = {
   info: {
     title: "Salón de Estudio Colaborativo — API",
     version: "0.1.0",
-    description: "API principal del Mini-proyecto 2 (750018C, Univalle). Lee y escribe en Firestore; el frontend utiliza Firebase Auth para obtener el token y accede a los perfiles mediante la API.",
+    description: "API principal del Mini-proyecto 2 (750018C, Univalle). Lee y escribe en Firestore; el frontend utiliza Firebase Auth para obtener el token y accede a los perfiles mediante la API." + tiempoReal,
   },
   tags: [
     { name: "Sistema", description: "Estado del servicio" },
