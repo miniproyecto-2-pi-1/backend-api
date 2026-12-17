@@ -7,6 +7,7 @@ import type {
 
 import { getAuth } from "firebase-admin/auth";
 import { AppError } from "../errors/AppError.js";
+import { contarPeticion } from "./limitePeticiones.js";
 
 declare global {
   namespace Express {
@@ -22,7 +23,7 @@ declare global {
 
 export async function requireAuth(
   req: Request,
-  _res: Response,
+  res: Response,
   next: NextFunction
 ): Promise<void> {
   const header = req.headers.authorization;
@@ -49,6 +50,17 @@ export async function requireAuth(
       401,
       "Token inválido o expirado.",
       "INVALID_TOKEN"
+    );
+  }
+
+  // Ya sabemos quién es: se cuenta la petición para que nadie sature el servicio.
+  const limite = contarPeticion(req.uid as string);
+  if (!limite.permitida) {
+    res.setHeader("Retry-After", String(limite.segundosParaReintentar));
+    throw new AppError(
+      429,
+      "Estás haciendo demasiadas peticiones. Espera unos segundos e intenta de nuevo.",
+      "RATE_LIMITED"
     );
   }
 
