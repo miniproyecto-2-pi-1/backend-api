@@ -139,7 +139,7 @@ export const openApiSpec = {
   info: {
     title: "Salón de Estudio Colaborativo — API",
     version: "0.1.0",
-    description: "API principal del Mini-proyecto 2 (750018C, Univalle). Lee y escribe en Firestore; el frontend utiliza Firebase Auth para obtener el token y accede a los perfiles mediante la API." + tiempoReal,
+    description: "API principal del Mini-proyecto 2 (750018C, Univalle). Lee y escribe en Firestore; el frontend utiliza Firebase Auth para obtener el token y accede a los perfiles mediante la API. Límite: 120 peticiones por minuto por persona; al pasarse responde 429 (RATE_LIMITED) con el encabezado Retry-After." + tiempoReal,
   },
   tags: [
     { name: "Sistema", description: "Estado del servicio" },
