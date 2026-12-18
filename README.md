@@ -5,13 +5,39 @@ Node.js + TypeScript + Express 5, con Firestore a través de Firebase Admin SDK.
 
 El frontend **nunca** consulta Firestore directamente: todo dato pasa por esta API.
 
-## Endpoints (Sprint 0)
+## Endpoints
 
-| Método | Ruta                   | Qué hace                                                 |
-| ------ | ---------------------- | -------------------------------------------------------- |
-| GET    | `/health`              | Comprueba que el servicio está vivo (no toca Firestore)  |
-| GET    | `/api/v1/base-tecnica` | Lee `config/base-tecnica` en Firestore y devuelve `mensaje` |
-| GET    | `/api-docs`            | Documentación Swagger                                    |
+Todas las rutas de `/api/v1` (menos `base-tecnica`) piden `Authorization: Bearer <ID token de Firebase>`.
+El detalle de cada una (datos, respuestas y errores) está en Swagger: `/api-docs`.
+
+| Método | Ruta | Qué hace |
+| ------ | ---- | -------- |
+| GET | `/health` | Comprueba que el servicio está vivo (no toca Firestore) |
+| GET | `/api-docs` | Documentación Swagger, con los eventos de tiempo real |
+| GET | `/api/v1/base-tecnica` | Lee `config/base-tecnica` en Firestore |
+| POST | `/api/v1/auth/email/profile` | Crea o recupera el perfil de quien entra con correo |
+| POST | `/api/v1/auth/google/profile` | Crea o actualiza el perfil de Google |
+| GET | `/api/v1/auth/me` | Consulta el perfil de quien tiene sesión |
+| PUT | `/api/v1/auth/username` | Asigna un username único |
+| POST | `/api/v1/users` | Guarda el perfil de quien se registra con correo y contraseña |
+| POST | `/api/v1/users/me/username` | Completa el perfil de una cuenta de Google |
+| GET | `/api/v1/users/me` | Consulta los datos de quien tiene sesión |
+| PATCH | `/api/v1/users/me` | Edita el perfil (US-04) |
+| DELETE | `/api/v1/users/me` | Elimina la cuenta (US-05) |
+| POST | `/api/v1/rooms` | Crea una sala (US-06) |
+| GET | `/api/v1/rooms` | Lista mis salas |
+| GET | `/api/v1/rooms/{id}` | Consulta una sala |
+| PATCH | `/api/v1/rooms/{id}` | Edita el nombre de la sala; solo el anfitrión (US-07) |
+| DELETE | `/api/v1/rooms/{id}?alcance=todos\|mi` | Solo el anfitrión (US-07). `todos` (por defecto) elimina la sala y su chat para todo el grupo; `mi` solo la oculta de su lista y el historial sigue para quien tenga el enlace |
+| GET | `/api/v1/rooms/{id}/messages` | Historial del chat, paginado (US-11) |
+
+El chat, la presencia y la videollamada no son rutas: van por Socket.IO en
+[backend-realtime](https://github.com/miniproyecto-2-pi-1/backend-realtime).
+
+### Límite de peticiones
+
+Cada persona (por uid) puede hacer hasta 120 peticiones por minuto. Al pasarse, la API responde
+`429` con `RATE_LIMITED` y el encabezado `Retry-After` (segundos para volver a intentar).
 
 Respuestas de error, siempre con el mismo formato:
 
