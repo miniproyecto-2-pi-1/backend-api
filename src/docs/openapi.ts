@@ -10,7 +10,7 @@ La conexión envía el ID token de Firebase en \`auth.token\`. Cada evento respo
 | Evento | Del navegador al servidor | Del servidor a la sala |
 |---|---|---|
 | \`unirse\` / \`salir\` | \`{ roomId }\` | \`presencia\` |
-| \`mensaje\` | \`{ roomId, texto }\` | \`mensaje\` |
+| \`mensaje\` | \`{ roomId, texto, respondeA? }\` (\`respondeA\` = ID de un mensaje de la sala) | \`mensaje\` (con \`respondeA\` si responde a otro) |
 | \`webrtc:entrar\` | \`{ roomId, camara, microfono }\` → \`{ iceServers, pares }\` | \`webrtc:par-entro\` |
 | \`webrtc:senal\` | \`{ roomId, para, senal }\` | \`webrtc:senal\` (solo al destinatario) |
 | \`webrtc:salir\` | \`{ roomId }\` | \`webrtc:par-salio\` |
@@ -125,6 +125,12 @@ const mensajeSchema = {
     username: { type: "string" },
     texto: { type: "string" },
     creadoEn: { type: "string", format: "date-time" },
+    respondeA: {
+      type: "object",
+      description: "Solo si el mensaje respondía a otro: quién lo escribió y el inicio de su texto (hasta 120 caracteres)",
+      required: ["id", "uid", "username", "texto"],
+      properties: { id: { type: "string" }, uid: { type: "string" }, username: { type: "string" }, texto: { type: "string" } },
+    },
   },
 };
 

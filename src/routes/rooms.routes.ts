@@ -102,6 +102,14 @@ function salaParaElFrontend(id: string, datos: Record<string, unknown>, uid: str
   };
 }
 
+// Si el mensaje respondía a otro (lo guarda backend-realtime), se devuelve a cuál; si no, no se agrega nada.
+function citaDeMensaje(valor: unknown): { respondeA?: { id: string; uid: string; username: string; texto: string } } {
+  if (typeof valor !== "object" || valor === null) return {};
+  const { id, uid, username, texto } = valor as Record<string, unknown>;
+  if (![id, uid, username, texto].every((campo) => typeof campo === "string")) return {};
+  return { respondeA: { id, uid, username, texto } as { id: string; uid: string; username: string; texto: string } };
+}
+
 // POST /api/v1/rooms  → crea una sala y devuelve su ID
 roomsRouter.post("/", async (req, res) => {
   const uid = req.uid as string;
@@ -266,6 +274,7 @@ roomsRouter.get("/:id/messages", async (req, res) => {
       username: datos.username as string,
       texto: datos.texto as string,
       creadoEn: datos.creadoEn as string,
+      ...citaDeMensaje(datos.respondeA), // solo si el mensaje respondía a otro
     };
   });
 
