@@ -99,6 +99,7 @@ function salaParaElFrontend(id: string, datos: Record<string, unknown>, uid: str
     creadaEn: datos.creadaEn as string,
     esAdministrador: datos.ownerUid === uid,
     anfitrionUid: datos.ownerUid as string,
+    ...mensajeFijadoDe(datos.mensajeFijado), // solo si el anfitrión fijó un mensaje
   };
 }
 
@@ -108,6 +109,14 @@ function citaDeMensaje(valor: unknown): { respondeA?: { id: string; uid: string;
   const { id, uid, username, texto } = valor as Record<string, unknown>;
   if (![id, uid, username, texto].every((campo) => typeof campo === "string")) return {};
   return { respondeA: { id, uid, username, texto } as { id: string; uid: string; username: string; texto: string } };
+}
+
+// El mensaje que el anfitrión fijó en el chat (lo guarda backend-realtime en la sala). Así se ve al cargar la sala.
+function mensajeFijadoDe(valor: unknown): { mensajeFijado?: { id: string; uid: string; username: string; texto: string; creadoEn: string } } {
+  if (typeof valor !== "object" || valor === null) return {};
+  const { id, uid, username, texto, creadoEn } = valor as Record<string, unknown>;
+  if (![id, uid, username, texto, creadoEn].every((campo) => typeof campo === "string")) return {};
+  return { mensajeFijado: { id, uid, username, texto, creadoEn } as { id: string; uid: string; username: string; texto: string; creadoEn: string } };
 }
 
 // POST /api/v1/rooms  → crea una sala y devuelve su ID

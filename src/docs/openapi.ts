@@ -23,6 +23,8 @@ La conexión envía el ID token de Firebase en \`auth.token\`. Cada evento respo
 | \`anfitrion:bajar-mano\` | \`{ roomId, uid }\` (solo anfitrión) | \`manos\` |
 | \`anfitrion:expulsar\` / \`anfitrion:readmitir\` | \`{ roomId, uid }\` (solo anfitrión) | \`expulsado\` (solo a esa persona) |
 | \`anfitrion:sala-espera\` | \`{ roomId, activa }\` (solo anfitrión) | \`moderacion:estado\` (solo al anfitrión) |
+| \`anfitrion:fijar-mensaje\` | \`{ roomId, mensajeId? }\` (solo anfitrión; sin \`mensajeId\` quita el fijado) | \`mensaje-fijado\` |
+| \`anfitrion:apagar-camara\` | \`{ roomId, uid }\` (solo anfitrión) | \`anfitrion:camara-apagada\` (solo a esa persona) |
 | \`anfitrion:admitir\` | \`{ roomId, uid, aceptar }\` (solo anfitrión) | \`espera:resuelta\` (solo a esa persona) |
 
 \`unirse\` responde \`codigo: "EN_ESPERA"\` o \`"EXPULSADO"\` cuando la persona no puede entrar.
@@ -113,6 +115,18 @@ const roomSchema = {
     creadaEn: { type: "string", format: "date-time" },
     esAdministrador: { type: "boolean", description: "true si quien consulta creó la sala" },
     anfitrionUid: { type: "string", description: "UID de quien creó la sala" },
+    mensajeFijado: {
+      type: "object",
+      description: "Solo si el anfitrión fijó un mensaje del chat (evento anfitrion:fijar-mensaje)",
+      required: ["id", "uid", "username", "texto", "creadoEn"],
+      properties: {
+        id: { type: "string" },
+        uid: { type: "string" },
+        username: { type: "string" },
+        texto: { type: "string" },
+        creadoEn: { type: "string", format: "date-time" },
+      },
+    },
   },
 };
 
