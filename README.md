@@ -28,7 +28,7 @@ El detalle de cada una (datos, respuestas y errores) está en Swagger: `/api-doc
 | GET | `/api/v1/rooms` | Lista mis salas |
 | GET | `/api/v1/rooms/{id}` | Consulta una sala |
 | PATCH | `/api/v1/rooms/{id}` | Edita el nombre de la sala; solo el anfitrión (US-07) |
-| DELETE | `/api/v1/rooms/{id}` | Elimina la sala y su chat; solo el anfitrión (US-07) |
+| DELETE | `/api/v1/rooms/{id}?alcance=todos\|mi` | Solo el anfitrión (US-07). `todos` (por defecto) elimina la sala y su chat para todo el grupo; `mi` solo la oculta de su lista y el historial sigue para quien tenga el enlace |
 | GET | `/api/v1/rooms/{id}/messages` | Historial del chat, paginado (US-11) |
 
 El chat, la presencia y la videollamada no son rutas: van por Socket.IO en

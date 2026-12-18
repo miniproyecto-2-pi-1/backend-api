@@ -10,7 +10,7 @@ La conexión envía el ID token de Firebase en \`auth.token\`. Cada evento respo
 | Evento | Del navegador al servidor | Del servidor a la sala |
 |---|---|---|
 | \`unirse\` / \`salir\` | \`{ roomId }\` | \`presencia\` |
-| \`mensaje\` | \`{ roomId, texto }\` | \`mensaje\` |
+| \`mensaje\` | \`{ roomId, texto, respondeA? }\` (\`respondeA\` = ID de un mensaje de la sala) | \`mensaje\` (con \`respondeA\` si responde a otro) |
 | \`webrtc:entrar\` | \`{ roomId, camara, microfono }\` → \`{ iceServers, pares }\` | \`webrtc:par-entro\` |
 | \`webrtc:senal\` | \`{ roomId, para, senal }\` | \`webrtc:senal\` (solo al destinatario) |
 | \`webrtc:salir\` | \`{ roomId }\` | \`webrtc:par-salio\` |
@@ -23,6 +23,8 @@ La conexión envía el ID token de Firebase en \`auth.token\`. Cada evento respo
 | \`anfitrion:bajar-mano\` | \`{ roomId, uid }\` (solo anfitrión) | \`manos\` |
 | \`anfitrion:expulsar\` / \`anfitrion:readmitir\` | \`{ roomId, uid }\` (solo anfitrión) | \`expulsado\` (solo a esa persona) |
 | \`anfitrion:sala-espera\` | \`{ roomId, activa }\` (solo anfitrión) | \`moderacion:estado\` (solo al anfitrión) |
+| \`anfitrion:fijar-mensaje\` | \`{ roomId, mensajeId? }\` (solo anfitrión; sin \`mensajeId\` quita el fijado) | \`mensaje-fijado\` |
+| \`anfitrion:apagar-camara\` | \`{ roomId, uid }\` (solo anfitrión) | \`anfitrion:camara-apagada\` (solo a esa persona) |
 | \`anfitrion:admitir\` | \`{ roomId, uid, aceptar }\` (solo anfitrión) | \`espera:resuelta\` (solo a esa persona) |
 
 \`unirse\` responde \`codigo: "EN_ESPERA"\` o \`"EXPULSADO"\` cuando la persona no puede entrar.
@@ -113,6 +115,18 @@ const roomSchema = {
     creadaEn: { type: "string", format: "date-time" },
     esAdministrador: { type: "boolean", description: "true si quien consulta creó la sala" },
     anfitrionUid: { type: "string", description: "UID de quien creó la sala" },
+    mensajeFijado: {
+      type: "object",
+      description: "Solo si el anfitrión fijó un mensaje del chat (evento anfitrion:fijar-mensaje)",
+      required: ["id", "uid", "username", "texto", "creadoEn"],
+      properties: {
+        id: { type: "string" },
+        uid: { type: "string" },
+        username: { type: "string" },
+        texto: { type: "string" },
+        creadoEn: { type: "string", format: "date-time" },
+      },
+    },
   },
 };
 
@@ -125,6 +139,12 @@ const mensajeSchema = {
     username: { type: "string" },
     texto: { type: "string" },
     creadoEn: { type: "string", format: "date-time" },
+    respondeA: {
+      type: "object",
+      description: "Solo si el mensaje respondía a otro: quién lo escribió y el inicio de su texto (hasta 120 caracteres)",
+      required: ["id", "uid", "username", "texto"],
+      properties: { id: { type: "string" }, uid: { type: "string" }, username: { type: "string" }, texto: { type: "string" } },
+    },
   },
 };
 
@@ -397,14 +417,16 @@ export const openApiSpec = {
       },
       delete: {
         tags: ["Salas"],
-        summary: "Eliminar una sala y su chat (US-07)",
-        description: "Solo el anfitrión puede eliminarla. También se borran los mensajes guardados en la subcolección.",
+        summary: "Eliminar una sala y su chat, o quitarla solo de mi lista (US-07)",
+        description: "Solo el anfitrión. Con `alcance=todos` (por defecto) se elimina la sala y los mensajes guardados, para todo el grupo. Con `alcance=mi` solo se oculta de la lista del anfitrión: la sala y su historial siguen para quien tenga el enlace o el ID.",
         security: bearerSecurity,
         parameters: [
           { name: "id", in: "path", required: true, schema: { type: "string", example: "K7P2-91XQ" } },
+          { name: "alcance", in: "query", required: false, schema: { type: "string", enum: ["todos", "mi"], default: "todos" } },
         ],
         responses: {
-          "204": { description: "Sala y mensajes eliminados" },
+          "204": { description: "Sala y mensajes eliminados (alcance=todos) o sala oculta de mi lista (alcance=mi)" },
+          "400": errorResponse("Alcance inválido (VALIDATION)"),
           "401": errorResponse("Token inválido o ausente"),
           "403": errorResponse("Perfil sin completar o usuario no anfitrión (PROFILE_INCOMPLETE / FORBIDDEN)"),
           "404": errorResponse("Sala no encontrada (ROOM_NOT_FOUND)"),
