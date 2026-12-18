@@ -417,14 +417,16 @@ export const openApiSpec = {
       },
       delete: {
         tags: ["Salas"],
-        summary: "Eliminar una sala y su chat (US-07)",
-        description: "Solo el anfitrión puede eliminarla. También se borran los mensajes guardados en la subcolección.",
+        summary: "Eliminar una sala y su chat, o quitarla solo de mi lista (US-07)",
+        description: "Solo el anfitrión. Con `alcance=todos` (por defecto) se elimina la sala y los mensajes guardados, para todo el grupo. Con `alcance=mi` solo se oculta de la lista del anfitrión: la sala y su historial siguen para quien tenga el enlace o el ID.",
         security: bearerSecurity,
         parameters: [
           { name: "id", in: "path", required: true, schema: { type: "string", example: "K7P2-91XQ" } },
+          { name: "alcance", in: "query", required: false, schema: { type: "string", enum: ["todos", "mi"], default: "todos" } },
         ],
         responses: {
-          "204": { description: "Sala y mensajes eliminados" },
+          "204": { description: "Sala y mensajes eliminados (alcance=todos) o sala oculta de mi lista (alcance=mi)" },
+          "400": errorResponse("Alcance inválido (VALIDATION)"),
           "401": errorResponse("Token inválido o ausente"),
           "403": errorResponse("Perfil sin completar o usuario no anfitrión (PROFILE_INCOMPLETE / FORBIDDEN)"),
           "404": errorResponse("Sala no encontrada (ROOM_NOT_FOUND)"),

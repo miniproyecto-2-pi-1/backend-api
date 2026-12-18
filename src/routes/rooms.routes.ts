@@ -9,9 +9,12 @@
 //   ownerUid   → uid de quien la creó (el administrador de la sala)
 //   creadaEn   → fecha de creación
 //   salaEspera, admitidos, expulsados → los escribe solo backend-realtime (moderación); aquí se leen
+//   mensajeFijado → el mensaje que fijó el anfitrión (lo escribe backend-realtime)
+//   ocultaPara → uids que quitaron la sala de su lista sin borrarla (DELETE con alcance=mi)
 
 import { randomInt } from "node:crypto";
 import { Router } from "express";
+import { FieldValue } from "firebase-admin/firestore";
 import { db } from "../config/firebase.js";
 import { AppError } from "../errors/AppError.js";
 import { requireAuth } from "../middlewares/auth.js";
@@ -150,7 +153,9 @@ roomsRouter.get("/", async (req, res) => {
   const uid = req.uid as string;
   const resultado = await db.collection("rooms").where("ownerUid", "==", uid).get();
 
+  // Las que el anfitrión ocultó para sí (DELETE ?alcance=mi) no salen en su lista, pero la sala y su chat siguen existiendo.
   const salas = resultado.docs
+    .filter((doc) => !(Array.isArray(doc.data().ocultaPara) && doc.data().ocultaPara.includes(uid)))
     .map((doc) => salaParaElFrontend(doc.id, doc.data(), uid))
     .sort((a, b) => b.creadaEn.localeCompare(a.creadaEn));
 
@@ -189,9 +194,15 @@ roomsRouter.patch("/:id", async (req, res) => {
   res.status(200).json(salaParaElFrontend(id, { ...datos, nombre }, uid));
 });
 
-// DELETE /api/v1/rooms/:id → elimina la sala y todas sus subcolecciones, incluido el chat.
+// DELETE /api/v1/rooms/:id → dos formas de quitar la sala (alcance):
+//   «todos» (por defecto): elimina la sala y todas sus subcolecciones, incluido el chat, para todo el grupo.
+//   «mi»: la oculta solo de la lista del anfitrión. La sala y el historial siguen para quienes tengan el enlace o el ID.
 roomsRouter.delete("/:id", async (req, res) => {
   const uid = req.uid as string;
+  const alcance = req.query.alcance ?? "todos";
+  if (alcance !== "todos" && alcance !== "mi") {
+    throw errorValidacion("alcance", "El alcance debe ser «todos» o «mi».");
+  }
   const id = normalizarIdDeSala(req.params.id);
   const referencia = db.collection("rooms").doc(id);
   const doc = await referencia.get();
@@ -201,7 +212,11 @@ roomsRouter.delete("/:id", async (req, res) => {
   }
 
   validarAnfitrion(doc.data() ?? {}, uid);
-  await db.recursiveDelete(referencia);
+  if (alcance === "mi") {
+    await referencia.update({ ocultaPara: FieldValue.arrayUnion(uid) });
+  } else {
+    await db.recursiveDelete(referencia);
+  }
   res.status(204).send();
 });
 
